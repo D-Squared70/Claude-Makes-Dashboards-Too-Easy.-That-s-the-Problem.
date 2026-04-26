@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Where Should AI Workflows Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Marcellus&family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Geist+Mono:wght@300;400;500&display=swap"
+  rel="stylesheet"
+/>
+<style>
+  :root {
+    /* base */
+    --bg: #0d1320;
+    --bg-2: #11182a;
+    --fg: #f0ebe0;
+    --fg-soft: rgba(240, 235, 224, 0.78);
+    --fg-dim: rgba(240, 235, 224, 0.5);
+    --fg-faint: rgba(240, 235, 224, 0.25);
+    --fg-trace: rgba(240, 235, 224, 0.12);
+    --fg-grid: rgba(240, 235, 224, 0.05);
+
+    /* per-chapter accents */
+    --c-trap: #e07a5f;        /* persimmon */
+    --c-homes: #d4a574;       /* brass */
+    --c-workspace: #a8c08a;   /* sage */
+    --c-view: #7eb6d4;        /* chalk blue */
+    --c-app: #d48896;         /* dusty rose */
+    --c-test: #b0a8d4;        /* lavender stone */
+    --c-recap: #f0ebe0;       /* cream */
+
+    --accent: var(--c-trap);
+
+    /* type */
+    --serif: 'Marcellus', 'Times New Roman', serif;
+    --sans: 'Be Vietnam Pro', system-ui, sans-serif;
+    --mono: 'Geist Mono', 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: 0.005em;
+  }
+
+  /* extremely faint blueprint grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, var(--fg-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--fg-grid) 1px, transparent 1px);
+    background-size: 64px 64px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    height: 100vh;
+    width: 100vw;
+    z-index: 1;
+  }
+
+  /* ───────── SIDEBAR ───────── */
+  .sidebar {
+    padding: 56px 0 56px 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    user-select: none;
+  }
+  .sidebar-eyebrow {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.22em;
+    color: var(--fg-faint);
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    padding-left: 22px;
+  }
+  .chapters { list-style: none; position: relative; }
+  .chapters::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 6px;
+    bottom: 6px;
+    width: 1px;
+    background: var(--fg-trace);
+  }
+  .chapter {
+    position: relative;
+    padding: 11px 0 11px 22px;
+    cursor: pointer;
+    transition: opacity 0.4s ease;
+    opacity: 0.4;
+  }
+  .chapter::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--fg-faint);
+    transition: all 0.4s ease;
+  }
+  .chapter.past { opacity: 0.55; }
+  .chapter.past::before { background: var(--fg-faint); border-color: var(--fg-faint); }
+  .chapter.active { opacity: 1; }
+  .chapter.active::before {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(0,0,0,0.35), 0 0 0 5px var(--accent);
+  }
+  .chapter-num {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--fg-faint);
+    letter-spacing: 0.15em;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .chapter.active .chapter-num { color: var(--accent); }
+  .chapter-name {
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--fg);
+  }
+
+  /* ───────── COUNTER ───────── */
+  .counter {
+    position: fixed;
+    top: 36px;
+    right: 44px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--fg-dim);
+    z-index: 10;
+  }
+  .counter .current { color: var(--fg); }
+  .counter .sep { margin: 0 6px; color: var(--fg-faint); }
+
+  /* corner ticks (drafting marks) */
+  .corner-tick {
+    position: fixed;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--fg-trace);
+    pointer-events: none;
+    z-index: 5;
+  }
+  .corner-tick.tl { top: 24px; left: 24px; border-right: none; border-bottom: none; }
+  .corner-tick.tr { top: 24px; right: 24px; border-left: none; border-bottom: none; }
+  .corner-tick.bl { bottom: 24px; left: 24px; border-right: none; border-top: none; }
+  .corner-tick.br { bottom: 24px; right: 24px; border-left: none; border-top: none; }
+
+  /* ───────── STAGE ───────── */
+  .stage {
+    position: relative;
+    overflow: hidden;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 80px 96px 80px 64px;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+  .slide.active { opacity: 1; pointer-events: auto; }
+
+  .slide-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: auto;
+  }
+  .plate-label {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+  .plate-label .accent-dash {
+    color: var(--accent);
+    margin: 0 8px;
+  }
+
+  .slide-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .slide-foot {
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  /* ───────── SHARED TYPOGRAPHIC ELEMENTS ───────── */
+  h1.headline {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(48px, 6.4vw, 96px);
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+  }
+  h1.headline em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 28px;
+  }
+  .lede {
+    font-family: var(--sans);
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--fg-soft);
+    max-width: 560px;
+    margin-top: 28px;
+  }
+
+  /* big number */
+  .mega-num {
+    font-family: var(--serif);
+    font-size: clamp(180px, 22vw, 320px);
+    line-height: 0.85;
+    color: var(--accent);
+    letter-spacing: -0.04em;
+  }
+  .mega-num .pct {
+    font-size: 0.45em;
+    color: var(--fg);
+    margin-left: 4px;
+    vertical-align: top;
+  }
+
+  /* annotation labels (drafting style) */
+  .annotation {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+  }
+  .annotation.accent { color: var(--accent); }
+
+  /* horizontal hairline */
+  .hairline {
+    height: 1px;
+    background: var(--fg-trace);
+    border: none;
+  }
+  .hairline.accent { background: var(--accent); }
+
+  /* SVG defaults */
+  svg { overflow: visible; }
+  .stroke-fg { stroke: var(--fg); fill: none; }
+  .stroke-dim { stroke: var(--fg-faint); fill: none; }
+  .stroke-accent { stroke: var(--accent); fill: none; }
+
+  /* utility */
+  .center { text-align: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 48px; }
+  .strike {
+    position: relative;
+    color: var(--fg-faint);
+  }
+  .strike::after {
+    content: '';
+    position: absolute;
+    left: -2%;
+    right: -2%;
+    top: 50%;
+    height: 1px;
+    background: var(--fg-faint);
+  }
+</style>
+</head>
+<body>
+<div class="corner-tick tl"></div>
+<div class="corner-tick tr"></div>
+<div class="corner-tick bl"></div>
+<div class="corner-tick br"></div>
+
+<div class="counter">
+  <span class="current" id="counter-current">01</span>
+  <span class="sep">/</span>
+  <span class="total" id="counter-total">15</span>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-eyebrow">Contents</div>
+    <ul class="chapters" id="chapters">
+      <li class="chapter" data-chapter="trap" data-first-slide="1">
+        <span class="chapter-num">01</span>
+        <span class="chapter-name">The Trap</span>
+      </li>
+      <li class="chapter" data-chapter="homes" data-first-slide="3">
+        <span class="chapter-num">02</span>
+        <span class="chapter-name">Three Homes</span>
+      </li>
+      <li class="chapter" data-chapter="workspace" data-first-slide="4">
+        <span class="chapter-num">03</span>
+        <span class="chapter-name">Workspace</span>
+      </li>
+      <li class="chapter" data-chapter="view" data-first-slide="8">
+        <span class="chapter-num">04</span>
+        <span class="chapter-name">View</span>
+      </li>
+      <li class="chapter" data-chapter="app" data-first-slide="11">
+        <span class="chapter-num">05</span>
+        <span class="chapter-name">App</span>
+      </li>
+      <li class="chapter" data-chapter="test" data-first-slide="14">
+        <span class="chapter-num">06</span>
+        <span class="chapter-name">The Test</span>
+      </li>
+      <li class="chapter" data-chapter="recap" data-first-slide="15">
+        <span class="chapter-num">07</span>
+        <span class="chapter-name">Recap</span>
+      </li>
+    </ul>
+  </aside>
+
+  <main class="stage" id="stage">
+    <!-- ════════════ CHAPTER 1 — THE TRAP ════════════ -->
+
+    <!-- SLIDE 1: The trap visual -->
+    <section class="slide" data-chapter="trap" data-num="1">
+      <div class="slide-head">
+        <span class="plate-label">Plate 01<span class="accent-dash">—</span>The trap</span>
+      </div>
+      <div class="slide-body">
+        <div style="display:grid; grid-template-columns: 1fr auto 1.4fr; align-items:center; gap:64px; max-width: 1100px; margin: 0 auto; width: 100%;">
+          <!-- prompt box -->
+          <div style="border: 1px solid var(--fg-trace); padding: 28px 26px; background: rgba(255,255,255,0.015); position: relative;">
+            <div class="annotation" style="margin-bottom: 16px; font-size: 11px;">Your ask</div>
+            <div style="font-family: var(--mono); font-size: 14px; line-height: 1.55; color: var(--fg-soft);">
+              <span style="color: var(--accent); margin-right: 8px;">›</span>help me with my client<br/>
+              <span style="margin-left: 16px;">follow-up workflow</span>
+            </div>
+          </div>
+
+          <!-- arrow -->
+          <svg width="68" height="20" viewBox="0 0 68 20">
+            <line x1="2" y1="10" x2="58" y2="10" stroke="var(--accent)" stroke-width="1"/>
+            <polyline points="50,3 58,10 50,17" stroke="var(--accent)" stroke-width="1" fill="none"/>
+          </svg>
+
+          <!-- fake dashboard -->
+          <div style="border: 1px solid var(--fg-trace); padding: 22px; background: rgba(255,255,255,0.015); position: relative;">
+            <div class="annotation" style="margin-bottom: 14px; font-size: 11px;">What you got back</div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+              <div style="border: 1px solid var(--fg-trace); height: 38px; padding: 6px;">
+                <div style="height: 4px; width: 40%; background: var(--fg-faint); margin-bottom: 4px;"></div>
+                <div style="height: 12px; width: 70%; background: var(--accent); opacity: 0.7;"></div>
+              </div>
+              <div style="border: 1px solid var(--fg-trace); height: 38px; padding: 6px;">
+                <div style="height: 4px; width: 40%; background: var(--fg-faint); margin-bottom: 4px;"></div>
+                <div style="height: 12px; width: 50%; background: var(--accent); opacity: 0.7;"></div>
+              </div>
+              <div style="border: 1px solid var(--fg-trace); height: 38px; padding: 6px;">
+                <div style="height: 4px; width: 40%; background: var(--fg-faint); margin-bottom: 4px;"></div>
+                <div style="height: 12px; width: 85%; background: var(--accent); opacity: 0.7;"></div>
+              </div>
+            </div>
+            <div style="border: 1px solid var(--fg-trace); height: 78px; padding: 10px; position: relative;">
+              <svg viewBox="0 0 200 50" style="width: 100%; height: 100%;" preserveAspectRatio="none">
+                <polyline points="0,40 25,32 50,38 75,22 100,28 125,12 150,18 175,8 200,14"
+                  fill="none" stroke="var(--accent)" stroke-width="1" opacity="0.85"/>
+                <polyline points="0,46 25,42 50,44 75,36 100,38 125,30 150,32 175,26 200,28"
+                  fill="none" stroke="var(--fg-faint)" stroke-width="1"/>
+              </svg>
+            </div>
+            <div style="display:flex; gap: 8px; margin-top: 10px;">
+              <div style="border: 1px solid var(--accent); padding: 5px 12px; font-family: var(--mono); font-size: 14px; color: var(--accent);">EXPORT</div>
+              <div style="border: 1px solid var(--fg-trace); padding: 5px 12px; font-family: var(--mono); font-size: 11px; color: var(--fg-dim);">SHARE</div>
+              <div style="border: 1px solid var(--fg-trace); padding: 5px 12px; font-family: var(--mono); font-size: 11px; color: var(--fg-dim);">SETTINGS</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 88px;">
+          <h1 class="headline" style="font-size: clamp(36px, 4.4vw, 64px);">
+            Looks finished. <em>Wasn't what you needed.</em>
+          </h1>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: Question shift -->
+    <section class="slide" data-chapter="trap" data-num="2">
+      <div class="slide-head">
+        <span class="plate-label">Plate 02<span class="accent-dash">—</span>The trap</span>
+      </div>
+      <div class="slide-body">
+        <div style="max-width: 880px; margin: 0 auto; width: 100%;">
+
+          <div style="margin-bottom: 96px;">
+            <div class="annotation" style="margin-bottom: 18px;">Wrong question</div>
+            <h1 class="headline strike" style="font-size: clamp(44px, 5.2vw, 76px); font-weight: 400;">
+              Can AI build this?
+            </h1>
+          </div>
+
+          <div>
+            <div class="annotation accent" style="margin-bottom: 18px;">Right question</div>
+            <h1 class="headline" style="font-size: clamp(44px, 5.2vw, 76px);">
+              <em>Where should this live?</em>
+            </h1>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════ CHAPTER 2 — THREE HOMES ════════════ -->
+
+    <!-- SLIDE 3: Three homes -->
+    <section class="slide" data-chapter="homes" data-num="3">
+      <div class="slide-head">
+        <span class="plate-label">Plate 03<span class="accent-dash">—</span>Three homes</span>
+      </div>
+      <div class="slide-body">
+        <div style="text-align:center; margin-bottom: 84px;">
+          <div class="kicker">There are only three</div>
+          <h1 class="headline" style="font-size: clamp(40px, 4.6vw, 64px);">
+            Every AI workflow lives in <em>one of three places.</em>
+          </h1>
+        </div>
+
+        <div class="grid-3" style="max-width: 980px; margin: 0 auto; width: 100%;">
+          <!-- WORKSPACE — primary -->
+          <div style="text-align:center; position: relative; padding: 32px 16px 16px; border: 1px solid var(--accent); border-radius: 2px; background: rgba(212, 165, 116, 0.04);">
+            <!-- corner ticks -->
+            <span style="position:absolute; top:-1px; left:-1px; width:10px; height:10px; border-top:1px solid var(--accent); border-left:1px solid var(--accent);"></span>
+            <span style="position:absolute; top:-1px; right:-1px; width:10px; height:10px; border-top:1px solid var(--accent); border-right:1px solid var(--accent);"></span>
+            <span style="position:absolute; bottom:-1px; left:-1px; width:10px; height:10px; border-bottom:1px solid var(--accent); border-left:1px solid var(--accent);"></span>
+            <span style="position:absolute; bottom:-1px; right:-1px; width:10px; height:10px; border-bottom:1px solid var(--accent); border-right:1px solid var(--accent);"></span>
+            <!-- star marker, breathing -->
+            <div class="primary-star" style="font-family: var(--serif); font-size: 28px; color: var(--accent); line-height: 1; margin-bottom: 14px;">★</div>
+            <svg viewBox="0 0 140 110" style="width: 130px; height: 100px; margin: 0 auto 22px;">
+              <polyline points="20,55 70,18 120,55" stroke="var(--accent)" stroke-width="1.4" fill="none"/>
+              <polyline points="28,55 28,98 112,98 112,55" stroke="var(--accent)" stroke-width="1.4" fill="none"/>
+              <line x1="62" y1="98" x2="62" y2="76" stroke="var(--accent)" stroke-width="1.4"/>
+              <line x1="78" y1="98" x2="78" y2="76" stroke="var(--accent)" stroke-width="1.4"/>
+              <line x1="62" y1="76" x2="78" y2="76" stroke="var(--accent)" stroke-width="1.4"/>
+              <circle cx="70" cy="40" r="2.8" fill="var(--accent)"/>
+            </svg>
+            <div class="annotation" style="margin-bottom: 8px; color: var(--accent);">01</div>
+            <div style="font-family: var(--serif); font-size: 30px;">Workspace</div>
+          </div>
+
+          <!-- VIEW — secondary -->
+          <div style="text-align:center; padding: 32px 16px 16px; opacity: 0.6;">
+            <div style="height: 28px; margin-bottom: 14px;"></div>
+            <svg viewBox="0 0 140 110" style="width: 110px; height: 84px; margin: 0 auto 22px;">
+              <polyline points="20,55 70,18 120,55" stroke="var(--accent)" stroke-width="1" fill="none"/>
+              <polyline points="28,55 28,98 112,98 112,55" stroke="var(--accent)" stroke-width="1" fill="none"/>
+              <rect x="50" y="64" width="40" height="22" stroke="var(--accent)" stroke-width="1" fill="none"/>
+              <line x1="56" y1="72" x2="84" y2="72" stroke="var(--accent)" stroke-width="0.8"/>
+              <line x1="56" y1="78" x2="76" y2="78" stroke="var(--accent)" stroke-width="0.8"/>
+              <line x1="56" y1="84" x2="80" y2="84" stroke="var(--accent)" stroke-width="0.8"/>
+            </svg>
+            <div class="annotation" style="margin-bottom: 8px; color: var(--accent);">02</div>
+            <div style="font-family: var(--serif); font-size: 24px;">View</div>
+          </div>
+
+          <!-- APP — secondary -->
+          <div style="text-align:center; padding: 32px 16px 16px; opacity: 0.6;">
+            <div style="height: 28px; margin-bottom: 14px;"></div>
+            <svg viewBox="0 0 140 110" style="width: 110px; height: 84px; margin: 0 auto 22px;">
+              <polyline points="20,55 70,18 120,55" stroke="var(--accent)" stroke-width="1" fill="none"/>
+              <polyline points="28,55 28,98 112,98 112,55" stroke="var(--accent)" stroke-width="1" fill="none"/>
+              <circle cx="56" cy="74" r="4" stroke="var(--accent)" stroke-width="1" fill="none"/>
+              <circle cx="70" cy="74" r="4" stroke="var(--accent)" stroke-width="1" fill="none"/>
+              <circle cx="84" cy="74" r="4" stroke="var(--accent)" stroke-width="1" fill="none"/>
+              <line x1="50" y1="88" x2="62" y2="88" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="64" y1="88" x2="76" y2="88" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="78" y1="88" x2="90" y2="88" stroke="var(--accent)" stroke-width="1"/>
+            </svg>
+            <div class="annotation" style="margin-bottom: 8px; color: var(--accent);">03</div>
+            <div style="font-family: var(--serif); font-size: 24px;">App</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ════════════ CHAPTER 3 — WORKSPACE ════════════ -->
+
+    <!-- SLIDE 6: Project vs Skill split -->
+    <section class="slide" data-chapter="workspace" data-num="4">
+      <div class="slide-head">
+        <span class="plate-label">Plate 04<span class="accent-dash">—</span>Workspace</span>
+      </div>
+      <div class="slide-body">
+        <div style="text-align:center; margin-bottom: 56px;">
+          <div class="kicker">Two shapes inside the workspace</div>
+          <h1 class="headline" style="font-size: clamp(36px, 4.4vw, 60px);">
+            Project <span style="color: var(--fg-faint); font-style: italic;">or</span> Skill?
+          </h1>
+        </div>
+
+        <div class="grid-2" style="max-width: 1080px; margin: 0 auto; width: 100%; gap: 80px;">
+          <!-- PROJECT -->
+          <div>
+            <div style="display:flex; align-items:baseline; gap: 14px; margin-bottom: 24px;">
+              <span class="annotation accent">A</span>
+              <div style="font-family: var(--serif); font-size: 36px;">Project</div>
+            </div>
+
+            <svg viewBox="0 0 280 130" style="width: 100%; max-width: 280px; margin-bottom: 24px;">
+              <rect x="20" y="14" width="240" height="100" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
+              <rect x="40" y="34" width="60" height="14" stroke="var(--fg-faint)" stroke-width="0.9" fill="none"/>
+              <rect x="110" y="34" width="60" height="14" stroke="var(--fg-faint)" stroke-width="0.9" fill="none"/>
+              <rect x="180" y="34" width="60" height="14" stroke="var(--fg-faint)" stroke-width="0.9" fill="none"/>
+              <rect x="40" y="58" width="60" height="14" stroke="var(--fg-faint)" stroke-width="0.9" fill="none"/>
+              <rect x="110" y="58" width="60" height="14" stroke="var(--fg-faint)" stroke-width="0.9" fill="none"/>
+              <rect x="180" y="58" width="60" height="14" stroke="var(--fg-faint)" stroke-width="0.9" fill="none"/>
+              <rect x="40" y="82" width="130" height="14" stroke="var(--fg-faint)" stroke-width="0.9" fill="none"/>
+            </svg>
+
+            <div style="font-family: var(--serif); font-size: 22px; color: var(--fg); line-height: 1.35; margin-bottom: 16px;">
+              A focused workspace<br/>for one activity.
+            </div>
+            
+          </div>
+
+          <!-- SKILL -->
+          <div>
+            <div style="display:flex; align-items:baseline; gap: 14px; margin-bottom: 24px;">
+              <span class="annotation accent">B</span>
+              <div style="font-family: var(--serif); font-size: 36px;">Skill</div>
+            </div>
+
+            <svg viewBox="0 0 280 130" style="width: 100%; max-width: 280px; margin-bottom: 24px;">
+              <circle cx="140" cy="64" r="14" stroke="var(--accent)" stroke-width="1.4" fill="none"/>
+              <circle cx="140" cy="64" r="3" fill="var(--accent)"/>
+              <line x1="140" y1="50" x2="140" y2="24" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="140" y1="78" x2="140" y2="104" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="126" y1="64" x2="60" y2="64" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="154" y1="64" x2="220" y2="64" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="130" y1="54" x2="78" y2="28" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="150" y1="54" x2="202" y2="28" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="130" y1="74" x2="78" y2="100" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="150" y1="74" x2="202" y2="100" stroke="var(--accent)" stroke-width="1"/>
+              <circle cx="140" cy="16" r="5" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+              <circle cx="140" cy="112" r="5" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+              <circle cx="52" cy="64" r="5" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+              <circle cx="228" cy="64" r="5" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+              <circle cx="74" cy="24" r="5" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+              <circle cx="206" cy="24" r="5" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+              <circle cx="74" cy="104" r="5" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+              <circle cx="206" cy="104" r="5" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+            </svg>
+
+            <div style="font-family: var(--serif); font-size: 22px; color: var(--fg); line-height: 1.35; margin-bottom: 16px;">
+              A portable capability<br/>across many activities.
+            </div>
+            
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: Project example - Acme -->
+    <section class="slide" data-chapter="workspace" data-num="5">
+      <div class="slide-head">
+        <span class="plate-label">Plate 05<span class="accent-dash">—</span>Workspace · Project example</span>
+      </div>
+      <div class="slide-body">
+        <div style="max-width: 980px; margin: 0 auto; width: 100%;">
+          <div style="text-align:center; margin-bottom: 56px;">
+            <div class="kicker">Example — a project</div>
+            <h1 class="headline" style="font-size: clamp(36px, 4.2vw, 56px);">
+              <em>Topic + Task.</em> Both matter.
+            </h1>
+          </div>
+
+          <div style="border: 1px solid var(--accent); padding: 36px 44px 40px; max-width: 820px; margin: 0 auto; position: relative; background: rgba(168, 192, 138, 0.025);">
+            <div style="position: absolute; top: -10px; left: 32px; background: var(--bg); padding: 0 14px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.18em; color: var(--accent);">
+              PROJECT
+            </div>
+            <div style="font-family: var(--serif); font-size: 30px; margin-bottom: 6px;">Acme — client follow-ups</div>
+            <div style="font-family: var(--mono); font-size: 13px; color: var(--fg-dim); margin-bottom: 32px; letter-spacing: 0.04em;">
+              <span style="color: var(--accent);">topic:</span> Acme&nbsp;&nbsp;·&nbsp;&nbsp;<span style="color: var(--accent);">task:</span> follow-up emails
+            </div>
+
+            <!-- two priming boxes -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 22px;">
+
+              <!-- system prompt -->
+              <div style="border: 1px solid var(--fg-trace); padding: 22px 22px 20px; position: relative;">
+                <div style="position: absolute; top: -8px; left: 16px; background: var(--bg); padding: 0 10px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.18em; color: var(--fg-dim);">
+                  SYSTEM PROMPT
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px;">
+                  <div style="display:flex; align-items:center; gap: 12px;">
+                    <div style="width: 5px; height: 5px; background: var(--accent); border-radius: 50%; flex-shrink: 0;"></div>
+                    <span style="font-family: var(--sans); font-size: 15.5px; color: var(--fg-soft);">Tone &amp; voice rules</span>
+                  </div>
+                  <div style="display:flex; align-items:center; gap: 12px;">
+                    <div style="width: 5px; height: 5px; background: var(--accent); border-radius: 50%; flex-shrink: 0;"></div>
+                    <span style="font-family: var(--sans); font-size: 15.5px; color: var(--fg-soft);">Custom instructions</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- knowledge files -->
+              <div style="border: 1px solid var(--fg-trace); padding: 22px 22px 20px; position: relative;">
+                <div style="position: absolute; top: -8px; left: 16px; background: var(--bg); padding: 0 10px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.18em; color: var(--fg-dim);">
+                  KNOWLEDGE FILES
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px;">
+                  <div style="display:flex; align-items:center; gap: 12px;">
+                    <div style="width: 5px; height: 5px; background: var(--accent); border-radius: 50%; flex-shrink: 0;"></div>
+                    <span style="font-family: var(--sans); font-size: 15.5px; color: var(--fg-soft);">Meeting notes</span>
+                  </div>
+                  <div style="display:flex; align-items:center; gap: 12px;">
+                    <div style="width: 5px; height: 5px; background: var(--accent); border-radius: 50%; flex-shrink: 0;"></div>
+                    <span style="font-family: var(--sans); font-size: 15.5px; color: var(--fg-soft);">Past emails</span>
+                  </div>
+                  <div style="display:flex; align-items:center; gap: 12px;">
+                    <div style="width: 5px; height: 5px; background: var(--accent); border-radius: 50%; flex-shrink: 0;"></div>
+                    <span style="font-family: var(--sans); font-size: 15.5px; color: var(--fg-soft);">Client details</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: Skill example - Brand standard radial -->
+    <section class="slide" data-chapter="workspace" data-num="6">
+      <div class="slide-head">
+        <span class="plate-label">Plate 06<span class="accent-dash">—</span>Workspace · Skill example</span>
+      </div>
+      <div class="slide-body">
+        <div style="max-width: 1100px; margin: 0 auto; width: 100%;">
+          <div style="text-align:center; margin-bottom: 24px;">
+            <div class="kicker">Example — a skill</div>
+            <h1 class="headline" style="font-size: clamp(34px, 4vw, 54px);">
+              The standard <em>travels.</em>
+            </h1>
+          </div>
+
+          <div style="display:flex; justify-content:center; margin-top: 16px;">
+            <svg viewBox="0 0 720 320" style="width: 100%; max-width: 720px;">
+              <line x1="360" y1="160" x2="120" y2="60" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="360" y1="160" x2="600" y2="60" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="360" y1="160" x2="80" y2="170" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="360" y1="160" x2="640" y2="170" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="360" y1="160" x2="120" y2="270" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="360" y1="160" x2="600" y2="270" stroke="var(--accent)" stroke-width="1"/>
+
+              <g transform="translate(360 160)">
+                <circle r="44" stroke="var(--accent)" stroke-width="1.4" fill="var(--bg)"/>
+                <circle r="34" stroke="var(--accent)" stroke-width="0.6" fill="none" opacity="0.5"/>
+                <text text-anchor="middle" y="-3" fill="var(--fg)" font-family="Marcellus" font-size="17">Brand</text>
+                <text text-anchor="middle" y="16" fill="var(--accent)" font-family="Geist Mono" font-size="11" letter-spacing="2">SKILL</text>
+              </g>
+
+              <g>
+                <rect x="60" y="36" width="120" height="48" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+                <text x="120" y="56" text-anchor="middle" fill="var(--fg-soft)" font-family="Be Vietnam Pro" font-size="14">Sales project</text>
+                <text x="120" y="74" text-anchor="middle" fill="var(--fg-faint)" font-family="Geist Mono" font-size="11">deck</text>
+              </g>
+              <g>
+                <rect x="540" y="36" width="120" height="48" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+                <text x="600" y="56" text-anchor="middle" fill="var(--fg-soft)" font-family="Be Vietnam Pro" font-size="14">Client project</text>
+                <text x="600" y="74" text-anchor="middle" fill="var(--fg-faint)" font-family="Geist Mono" font-size="11">deck</text>
+              </g>
+              <g>
+                <rect x="20" y="146" width="120" height="48" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+                <text x="80" y="166" text-anchor="middle" fill="var(--fg-soft)" font-family="Be Vietnam Pro" font-size="14">Strategy memo</text>
+                <text x="80" y="184" text-anchor="middle" fill="var(--fg-faint)" font-family="Geist Mono" font-size="11">doc</text>
+              </g>
+              <g>
+                <rect x="580" y="146" width="120" height="48" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+                <text x="640" y="166" text-anchor="middle" fill="var(--fg-soft)" font-family="Be Vietnam Pro" font-size="14">Investor update</text>
+                <text x="640" y="184" text-anchor="middle" fill="var(--fg-faint)" font-family="Geist Mono" font-size="11">deck</text>
+              </g>
+              <g>
+                <rect x="60" y="246" width="120" height="48" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+                <text x="120" y="266" text-anchor="middle" fill="var(--fg-soft)" font-family="Be Vietnam Pro" font-size="14">Random chat</text>
+                <text x="120" y="284" text-anchor="middle" fill="var(--fg-faint)" font-family="Geist Mono" font-size="11">one-off deck</text>
+              </g>
+              <g>
+                <rect x="540" y="246" width="120" height="48" stroke="var(--fg-faint)" stroke-width="1" fill="var(--bg)"/>
+                <text x="600" y="266" text-anchor="middle" fill="var(--fg-soft)" font-family="Be Vietnam Pro" font-size="14">Workshop prep</text>
+                <text x="600" y="284" text-anchor="middle" fill="var(--fg-faint)" font-family="Geist Mono" font-size="11">slides</text>
+              </g>
+            </svg>
+          </div>
+
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: Skill warning -->
+    <section class="slide" data-chapter="workspace" data-num="7">
+      <div class="slide-head">
+        <span class="plate-label">Plate 07<span class="accent-dash">—</span>Workspace · Warning</span>
+      </div>
+      <div class="slide-body">
+        <div style="max-width: 980px; margin: 0 auto; width: 100%;">
+          <div style="text-align:center; margin-bottom: 56px;">
+            <div class="kicker accent">Skill warning</div>
+            <h1 class="headline" style="font-size: clamp(36px, 4.4vw, 60px);">
+              Too similar. <em>AI picks the wrong one.</em>
+            </h1>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap: 12px; max-width: 540px; margin: 0 auto;">
+            <div style="display:flex; align-items:center; gap: 18px; padding: 14px 22px; border: 1px solid var(--fg-trace);">
+              <span class="annotation" style="color: var(--accent); width: 24px;">01</span>
+              <span style="font-family: var(--mono); font-size: 16.5px; color: var(--fg-soft);">client deck</span>
+              <span style="margin-left: auto; font-family: var(--mono); font-size: 14px; color: var(--accent);">?</span>
+            </div>
+            <div style="display:flex; align-items:center; gap: 18px; padding: 14px 22px; border: 1px solid var(--fg-trace);">
+              <span class="annotation" style="color: var(--accent); width: 24px;">02</span>
+              <span style="font-family: var(--mono); font-size: 16.5px; color: var(--fg-soft);">sales deck</span>
+              <span style="margin-left: auto; font-family: var(--mono); font-size: 14px; color: var(--accent);">?</span>
+            </div>
+            <div style="display:flex; align-items:center; gap: 18px; padding: 14px 22px; border: 1px solid var(--fg-trace);">
+              <span class="annotation" style="color: var(--accent); width: 24px;">03</span>
+              <span style="font-family: var(--mono); font-size: 16.5px; color: var(--fg-soft);">investor deck</span>
+              <span style="margin-left: auto; font-family: var(--mono); font-size: 14px; color: var(--accent);">?</span>
+            </div>
+            <div style="display:flex; align-items:center; gap: 18px; padding: 14px 22px; border: 1px solid var(--fg-trace);">
+              <span class="annotation" style="color: var(--accent); width: 24px;">04</span>
+              <span style="font-family: var(--mono); font-size: 16.5px; color: var(--fg-soft);">strategy deck</span>
+              <span style="margin-left: auto; font-family: var(--mono); font-size: 14px; color: var(--accent);">?</span>
+            </div>
+          </div>
+
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════ CHAPTER 4 — VIEW ════════════ -->
+
+    <!-- SLIDE 10: View intro -->
+    <section class="slide" data-chapter="view" data-num="8">
+      <div class="slide-head">
+        <span class="plate-label">Plate 08<span class="accent-dash">—</span>View</span>
+      </div>
+      <div class="slide-body">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 96px; max-width: 1100px; margin: 0 auto; width: 100%;">
+          <div style="display:flex; justify-content:center;">
+            <svg viewBox="0 0 280 200" style="width: 100%; max-width: 260px;">
+              <!-- monitor -->
+              <rect x="20" y="20" width="240" height="140" stroke="var(--accent)" stroke-width="1.4" fill="none"/>
+              <line x1="140" y1="160" x2="140" y2="180" stroke="var(--accent)" stroke-width="1"/>
+              <line x1="100" y1="180" x2="180" y2="180" stroke="var(--accent)" stroke-width="1"/>
+              <!-- screen content -->
+              <rect x="34" y="34" width="60" height="14" fill="var(--accent)" opacity="0.45"/>
+              <rect x="100" y="34" width="40" height="14" stroke="var(--fg-faint)" stroke-width="0.8" fill="none"/>
+              <rect x="146" y="34" width="48" height="14" stroke="var(--fg-faint)" stroke-width="0.8" fill="none"/>
+              <rect x="200" y="34" width="46" height="14" stroke="var(--fg-faint)" stroke-width="0.8" fill="none"/>
+
+              <!-- chart bars -->
+              <rect x="34" y="116" width="14" height="28" fill="var(--accent)" opacity="0.9"/>
+              <rect x="52" y="100" width="14" height="44" fill="var(--accent)" opacity="0.7"/>
+              <rect x="70" y="88" width="14" height="56" fill="var(--accent)" opacity="0.5"/>
+              <rect x="88" y="78" width="14" height="66" fill="var(--accent)" opacity="0.3"/>
+
+              <!-- right side data -->
+              <line x1="120" y1="68" x2="246" y2="68" stroke="var(--fg-faint)" stroke-width="0.6"/>
+              <line x1="120" y1="84" x2="246" y2="84" stroke="var(--fg-faint)" stroke-width="0.6"/>
+              <line x1="120" y1="100" x2="246" y2="100" stroke="var(--fg-faint)" stroke-width="0.6"/>
+              <line x1="120" y1="116" x2="246" y2="116" stroke="var(--fg-faint)" stroke-width="0.6"/>
+              <line x1="120" y1="132" x2="246" y2="132" stroke="var(--fg-faint)" stroke-width="0.6"/>
+            </svg>
+          </div>
+
+          <div>
+            <div class="kicker">Home 02</div>
+            <h1 class="headline" style="font-size: clamp(40px, 4.8vw, 70px);">
+              Where AI<br/><em>shows</em> you the work.
+            </h1>
+            
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: Live artifact rule -->
+    <section class="slide" data-chapter="view" data-num="9">
+      <div class="slide-head">
+        <span class="plate-label">Plate 09<span class="accent-dash">—</span>View · The rule</span>
+      </div>
+      <div class="slide-body">
+        <div style="max-width: 1080px; margin: 0 auto; width: 100%;">
+          <div style="text-align:center; margin-bottom: 48px;">
+            <div class="kicker">Live artifact, plain rule</div>
+          </div>
+
+          <!-- two scenarios -->
+          <div style="display:flex; flex-direction:column; gap: 56px; max-width: 720px; margin: 0 auto;">
+
+            <!-- scenario A: clean path -->
+            <div>
+              <div style="display:flex; align-items:center; gap: 24px;">
+                <div style="font-family: var(--mono); font-size: 12px; letter-spacing: 0.2em; color: var(--accent); width: 72px;">PATH</div>
+
+                <div style="border: 1px solid var(--accent); padding: 14px 22px; min-width: 100px; text-align:center;">
+                  <div style="font-family: var(--serif); font-size: 17px; color: var(--fg);">AI</div>
+                </div>
+
+                <svg width="220" height="20" viewBox="0 0 220 20" style="flex: 1;">
+                  <line x1="0" y1="10" x2="200" y2="10" stroke="var(--accent)" stroke-width="1.4"/>
+                  <polyline points="192,4 200,10 192,16" stroke="var(--accent)" stroke-width="1.4" fill="none"/>
+                </svg>
+
+                <div style="border: 1px solid var(--accent); padding: 14px 22px; min-width: 100px; text-align:center;">
+                  <div style="font-family: var(--serif); font-size: 17px; color: var(--fg);">Data</div>
+                </div>
+              </div>
+              <div style="font-family: var(--sans); font-size: 16px; color: var(--accent); margin-top: 14px; margin-left: 96px;">
+                Live data flows.
+              </div>
+            </div>
+
+            <!-- scenario B: broken path -->
+            <div>
+              <div style="display:flex; align-items:center; gap: 24px;">
+                <div style="font-family: var(--mono); font-size: 12px; letter-spacing: 0.2em; color: var(--fg-faint); width: 72px;">NO PATH</div>
+
+                <div style="border: 1px solid var(--fg-faint); padding: 14px 22px; min-width: 100px; text-align:center;">
+                  <div style="font-family: var(--serif); font-size: 17px; color: var(--fg-dim);">AI</div>
+                </div>
+
+                <svg width="220" height="20" viewBox="0 0 220 20" style="flex: 1;">
+                  <line x1="0" y1="10" x2="90" y2="10" stroke="var(--fg-faint)" stroke-width="1" stroke-dasharray="3,4"/>
+                  <line x1="100" y1="2" x2="120" y2="18" stroke="var(--fg-faint)" stroke-width="1.2"/>
+                  <line x1="100" y1="18" x2="120" y2="2" stroke="var(--fg-faint)" stroke-width="1.2"/>
+                  <line x1="130" y1="10" x2="220" y2="10" stroke="var(--fg-faint)" stroke-width="1" stroke-dasharray="3,4"/>
+                </svg>
+
+                <div style="border: 1px solid var(--fg-faint); padding: 14px 22px; min-width: 100px; text-align:center;">
+                  <div style="font-family: var(--serif); font-size: 17px; color: var(--fg-dim);">Data</div>
+                </div>
+              </div>
+              <div style="font-family: var(--sans); font-size: 16px; color: var(--fg-faint); margin-top: 14px; margin-left: 96px;">
+                No live data.
+              </div>
+            </div>
+          </div>
+
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 13: Synced folder workaround -->
+    <section class="slide" data-chapter="view" data-num="10">
+      <div class="slide-head">
+        <span class="plate-label">Plate 10<span class="accent-dash">—</span>View · Workaround</span>
+      </div>
+      <div class="slide-body">
+        <div style="max-width: 1100px; margin: 0 auto; width: 100%;">
+          <div style="text-align:center; margin-bottom: 48px;">
+            <div class="kicker">When the team needs to see it</div>
+            <h1 class="headline" style="font-size: clamp(34px, 4.2vw, 54px);">
+              Skip the app. <em>Use a synced folder.</em>
+            </h1>
+          </div>
+
+          <!-- four step diagram -->
+          <div style="display:grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 0; max-width: 1000px; margin: 0 auto;">
+
+            <!-- step 1 -->
+            <div style="text-align: center; padding: 0 12px;">
+              <div class="annotation accent" style="margin-bottom: 16px;">01</div>
+              <svg viewBox="0 0 80 80" style="width: 56px; height: 56px; margin-bottom: 18px;">
+                <rect x="14" y="10" width="52" height="64" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
+                <polyline points="50,10 50,24 66,24" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
+                <line x1="22" y1="38" x2="58" y2="38" stroke="var(--fg-faint)" stroke-width="0.8"/>
+                <line x1="22" y1="48" x2="58" y2="48" stroke="var(--fg-faint)" stroke-width="0.8"/>
+                <line x1="22" y1="58" x2="48" y2="58" stroke="var(--fg-faint)" stroke-width="0.8"/>
+              </svg>
+              <div style="font-family: var(--serif); font-size: 20px; margin-bottom: 6px;">Build it</div>
+              <div style="font-family: var(--mono); font-size: 13px; color: var(--fg-dim); letter-spacing: 0.06em;">dashboard.html</div>
+            </div>
+
+            <!-- arrow -->
+            <div style="display:flex; align-items: center; padding: 0 12px;">
+              <svg width="40" height="14" viewBox="0 0 40 14">
+                <line x1="0" y1="7" x2="32" y2="7" stroke="var(--fg-faint)" stroke-width="0.8"/>
+                <polyline points="26,2 32,7 26,12" stroke="var(--fg-faint)" stroke-width="0.8" fill="none"/>
+              </svg>
+            </div>
+
+            <!-- step 2 -->
+            <div style="text-align: center; padding: 0 12px;">
+              <div class="annotation accent" style="margin-bottom: 16px;">02</div>
+              <svg viewBox="0 0 80 80" style="width: 56px; height: 56px; margin-bottom: 18px;">
+                <path d="M 12 28 L 12 64 L 68 64 L 68 22 L 36 22 L 30 16 L 12 16 Z" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
+                <circle cx="40" cy="42" r="11" stroke="var(--accent)" stroke-width="1" fill="none"/>
+                <path d="M 32 42 Q 36 36 40 38 Q 44 36 48 42" stroke="var(--accent)" stroke-width="1" fill="none"/>
+              </svg>
+              <div style="font-family: var(--serif); font-size: 20px; margin-bottom: 6px;">Drop it</div>
+              <div style="font-family: var(--mono); font-size: 13px; color: var(--fg-dim); letter-spacing: 0.06em;">Google Drive · OneDrive</div>
+            </div>
+
+            <!-- arrow -->
+            <div style="display:flex; align-items: center; padding: 0 12px;">
+              <svg width="40" height="14" viewBox="0 0 40 14">
+                <line x1="0" y1="7" x2="32" y2="7" stroke="var(--fg-faint)" stroke-width="0.8"/>
+                <polyline points="26,2 32,7 26,12" stroke="var(--fg-faint)" stroke-width="0.8" fill="none"/>
+              </svg>
+            </div>
+
+            <!-- step 3 -->
+            <div style="text-align: center; padding: 0 12px;">
+              <div class="annotation accent" style="margin-bottom: 16px;">03</div>
+              <svg viewBox="0 0 80 80" style="width: 56px; height: 56px; margin-bottom: 18px;">
+                <circle cx="22" cy="32" r="7" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
+                <path d="M 10 56 Q 22 42 34 56" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
+                <circle cx="40" cy="32" r="7" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
+                <path d="M 28 56 Q 40 42 52 56" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
+                <circle cx="58" cy="32" r="7" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
+                <path d="M 46 56 Q 58 42 70 56" stroke="var(--accent)" stroke-width="1.2" fill="none"/>
+              </svg>
+              <div style="font-family: var(--serif); font-size: 20px; margin-bottom: 6px;">Team sees it</div>
+              <div style="font-family: var(--mono); font-size: 13px; color: var(--fg-dim); letter-spacing: 0.06em;">double-click, viewed</div>
+            </div>
+
+          </div>
+
+          <!-- footer note -->
+          <div style="text-align: center; margin-top: 64px; max-width: 700px; margin-left: auto; margin-right: auto;">
+            <div style="font-family: var(--sans); font-size: 18px; color: var(--fg-soft); line-height: 1.6;">
+              No hosting. No login. No deploy.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════ CHAPTER 5 — APP ════════════ -->
+
+    <!-- SLIDE 14: App intro -->
+    <section class="slide" data-chapter="app" data-num="11">
+      <div class="slide-head">
+        <span class="plate-label">Plate 11<span class="accent-dash">—</span>App</span>
+      </div>
+      <div class="slide-body">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 96px; max-width: 1100px; margin: 0 auto; width: 100%;">
+          <div>
+            <div class="kicker">Home 03</div>
+            <h1 class="headline" style="font-size: clamp(40px, 4.8vw, 70px);">
+              Where <em>others</em><br/>use the work.
+            </h1>
+            
+          </div>
+
+          <div style="display:flex; justify-content:center;">
+            <svg viewBox="0 0 280 220" style="width: 100%; max-width: 260px;">
+              <!-- screen -->
+              <rect x="20" y="20" width="240" height="160" stroke="var(--accent)" stroke-width="1.4" fill="none"/>
+
+              <!-- login form lines -->
+              <rect x="80" y="62" width="120" height="22" stroke="var(--fg-faint)" stroke-width="0.9" fill="none"/>
+              <rect x="80" y="92" width="120" height="22" stroke="var(--fg-faint)" stroke-width="0.9" fill="none"/>
+              <rect x="80" y="124" width="120" height="22" fill="var(--accent)" opacity="0.9"/>
+              <text x="140" y="140" text-anchor="middle" fill="var(--bg)" font-family="Geist Mono" font-size="11" letter-spacing="2">SIGN IN</text>
+
+              <!-- user dots below -->
+              <circle cx="78" cy="200" r="6" stroke="var(--fg-faint)" stroke-width="1" fill="none"/>
+              <circle cx="100" cy="200" r="6" stroke="var(--fg-faint)" stroke-width="1" fill="none"/>
+              <circle cx="122" cy="200" r="6" stroke="var(--fg-faint)" stroke-width="1" fill="none"/>
+              <circle cx="144" cy="200" r="6" stroke="var(--accent)" stroke-width="1" fill="var(--accent)"/>
+              <circle cx="166" cy="200" r="6" stroke="var(--fg-faint)" stroke-width="1" fill="none"/>
+              <circle cx="188" cy="200" r="6" stroke="var(--fg-faint)" stroke-width="1" fill="none"/>
+              <circle cx="210" cy="200" r="6" stroke="var(--fg-faint)" stroke-width="1" fill="none"/>
+            </svg>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 15: What you inherit -->
+    <section class="slide" data-chapter="app" data-num="12">
+      <div class="slide-head">
+        <span class="plate-label">Plate 12<span class="accent-dash">—</span>App · The cost of ownership</span>
+      </div>
+      <div class="slide-body">
+        <div style="max-width: 1000px; margin: 0 auto; width: 100%;">
+          <div style="text-align:center; margin-bottom: 64px;">
+            <div class="kicker accent">What you now inherit</div>
+            <h1 class="headline" style="font-size: clamp(34px, 4.2vw, 54px);">
+              You're not just using AI.<br/><em>You're running software.</em>
+            </h1>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 1px; max-width: 880px; margin: 0 auto; background: var(--fg-trace);">
+            <div style="background: var(--bg); padding: 30px 28px;">
+              <div class="annotation accent" style="margin-bottom: 14px;">01</div>
+              <div style="font-family: var(--serif); font-size: 22px;">Hosting</div>
+              <div style="font-family: var(--mono); font-size: 13px; color: var(--fg-dim); margin-top: 8px;">keep it online</div>
+            </div>
+            <div style="background: var(--bg); padding: 30px 28px;">
+              <div class="annotation accent" style="margin-bottom: 14px;">02</div>
+              <div style="font-family: var(--serif); font-size: 22px;">Database</div>
+              <div style="font-family: var(--mono); font-size: 13px; color: var(--fg-dim); margin-top: 8px;">store the data</div>
+            </div>
+            <div style="background: var(--bg); padding: 30px 28px;">
+              <div class="annotation accent" style="margin-bottom: 14px;">03</div>
+              <div style="font-family: var(--serif); font-size: 22px;">Login &amp; roles</div>
+              <div style="font-family: var(--mono); font-size: 13px; color: var(--fg-dim); margin-top: 8px;">who can see what</div>
+            </div>
+            <div style="background: var(--bg); padding: 30px 28px;">
+              <div class="annotation accent" style="margin-bottom: 14px;">04</div>
+              <div style="font-family: var(--serif); font-size: 22px;">API keys</div>
+              <div style="font-family: var(--mono); font-size: 13px; color: var(--fg-dim); margin-top: 8px;">protect the secrets</div>
+            </div>
+            <div style="background: var(--bg); padding: 30px 28px;">
+              <div class="annotation accent" style="margin-bottom: 14px;">05</div>
+              <div style="font-family: var(--serif); font-size: 22px;">Security</div>
+              <div style="font-family: var(--mono); font-size: 13px; color: var(--fg-dim); margin-top: 8px;">user A ≠ user B</div>
+            </div>
+            <div style="background: var(--bg); padding: 30px 28px;">
+              <div class="annotation accent" style="margin-bottom: 14px;">06</div>
+              <div style="font-family: var(--serif); font-size: 22px;">Maintenance</div>
+              <div style="font-family: var(--mono); font-size: 13px; color: var(--fg-dim); margin-top: 8px;">forever</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 17: Cost shift -->
+    <section class="slide" data-chapter="app" data-num="13">
+      <div class="slide-head">
+        <span class="plate-label">Plate 13<span class="accent-dash">—</span>App · Cost</span>
+      </div>
+      <div class="slide-body">
+        <div style="max-width: 1080px; margin: 0 auto; width: 100%;">
+          <div style="text-align:center; margin-bottom: 56px;">
+            <div class="kicker">The bill changes shape</div>
+            <h1 class="headline" style="font-size: clamp(34px, 4.2vw, 56px);">
+              Subscription <span style="color: var(--fg-faint); font-style:italic;">to</span> <em>per-use API.</em>
+            </h1>
+          </div>
+
+          <!-- two cost models -->
+          <div class="grid-2" style="max-width: 920px; margin: 0 auto; gap: 64px;">
+
+            <!-- subscription -->
+            <div>
+              <div class="annotation" style="margin-bottom: 18px; color: var(--fg-dim);">INSIDE YOUR AI APP</div>
+              <div style="font-family: var(--serif); font-size: 24px; margin-bottom: 28px;">Bundled subscription</div>
+
+              <svg viewBox="0 0 280 130" style="width: 100%; max-width: 280px;">
+                <line x1="20" y1="100" x2="260" y2="100" stroke="var(--fg-faint)" stroke-width="1"/>
+                <line x1="20" y1="20" x2="20" y2="100" stroke="var(--fg-faint)" stroke-width="1"/>
+                <line x1="20" y1="44" x2="260" y2="44" stroke="var(--fg-dim)" stroke-width="1.2" stroke-dasharray="0"/>
+                <text x="265" y="48" fill="var(--fg-dim)" font-family="Geist Mono" font-size="11">flat</text>
+                <text x="20" y="120" fill="var(--fg-faint)" font-family="Geist Mono" font-size="11">USERS →</text>
+                <text x="4" y="24" fill="var(--fg-faint)" font-family="Geist Mono" font-size="11" transform="rotate(0)">$</text>
+              </svg>
+
+              
+            </div>
+
+            <!-- per-use -->
+            <div>
+              <div class="annotation accent" style="margin-bottom: 18px;">INSIDE YOUR OWN APP</div>
+              <div style="font-family: var(--serif); font-size: 24px; margin-bottom: 28px;">Pay-per-use API</div>
+
+              <svg viewBox="0 0 280 130" style="width: 100%; max-width: 280px;">
+                <line x1="20" y1="100" x2="260" y2="100" stroke="var(--fg-faint)" stroke-width="1"/>
+                <line x1="20" y1="20" x2="20" y2="100" stroke="var(--fg-faint)" stroke-width="1"/>
+                <path d="M 20 96 Q 80 88 130 70 T 260 16" stroke="var(--accent)" stroke-width="1.4" fill="none"/>
+                <circle cx="260" cy="16" r="3" fill="var(--accent)"/>
+                <text x="265" y="20" fill="var(--accent)" font-family="Geist Mono" font-size="11">↑</text>
+                <text x="20" y="120" fill="var(--fg-faint)" font-family="Geist Mono" font-size="11">USERS →</text>
+                <text x="4" y="24" fill="var(--fg-faint)" font-family="Geist Mono" font-size="11">$</text>
+              </svg>
+
+              
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────── 18 · DECISION TREE ─────────────── -->
+    <section class="slide" data-chapter="test" data-num="14" data-stepped="true" data-step-mode="highlight">
+      <div class="slide-head">
+        <span class="plate-label">Plate 14<span class="accent-dash">—</span>Test · Flow</span>
+      </div>
+      <div class="slide-body">
+        <div style="max-width: 1100px; margin: 0 auto; width: 100%;">
+          <div style="text-align:center; margin-bottom: 36px;">
+            <div class="kicker">Four questions, in order</div>
+            <h1 class="headline" style="font-size: clamp(28px, 3.4vw, 44px);">
+              Stop at the <em>first yes.</em>
+            </h1>
+          </div>
+
+          <!-- decision tree -->
+          <div style="max-width: 1040px; margin: 0 auto;">
+            <svg viewBox="0 0 1040 540" style="width: 100%;" xmlns="http://www.w3.org/2000/svg">
+              <!-- ROW 1 — focused activity -->
+              <g class="q-row" data-step="0">
+                <rect x="40" y="20" width="500" height="78" rx="4" fill="none" stroke="var(--fg-faint)" stroke-width="1.2" class="q-box"/>
+                <text x="70" y="68" font-family="Marcellus" font-size="26" fill="var(--fg)">One focused activity?</text>
+                <line x1="540" y1="59" x2="720" y2="59" stroke="var(--accent)" stroke-width="1.6"/>
+                <polygon points="720,53 730,59 720,65" fill="var(--accent)"/>
+                <text x="608" y="48" font-family="Geist Mono" font-size="15" fill="var(--accent)" letter-spacing="3">YES</text>
+                <text x="746" y="68" font-family="Marcellus" font-size="30" fill="var(--accent)" font-style="italic">project</text>
+                <line x1="290" y1="98" x2="290" y2="138" stroke="var(--fg-dim)" stroke-width="1" stroke-dasharray="3 4"/>
+                <text x="300" y="122" font-family="Geist Mono" font-size="14" fill="var(--fg-dim)" letter-spacing="3">NO</text>
+              </g>
+
+              <!-- ROW 2 — capability across activities -->
+              <g class="q-row" data-step="1">
+                <rect x="40" y="138" width="500" height="78" rx="4" fill="none" stroke="var(--fg-faint)" stroke-width="1.2" class="q-box"/>
+                <text x="70" y="186" font-family="Marcellus" font-size="26" fill="var(--fg)">Capability across many activities?</text>
+                <line x1="540" y1="177" x2="720" y2="177" stroke="var(--accent)" stroke-width="1.6"/>
+                <polygon points="720,171 730,177 720,183" fill="var(--accent)"/>
+                <text x="608" y="166" font-family="Geist Mono" font-size="15" fill="var(--accent)" letter-spacing="3">YES</text>
+                <text x="746" y="186" font-family="Marcellus" font-size="30" fill="var(--accent)" font-style="italic">skill</text>
+                <line x1="290" y1="216" x2="290" y2="256" stroke="var(--fg-dim)" stroke-width="1" stroke-dasharray="3 4"/>
+                <text x="300" y="240" font-family="Geist Mono" font-size="14" fill="var(--fg-dim)" letter-spacing="3">NO</text>
+              </g>
+
+              <!-- ROW 3 — see changing info -->
+              <g class="q-row" data-step="2">
+                <rect x="40" y="256" width="500" height="78" rx="4" fill="none" stroke="var(--fg-faint)" stroke-width="1.2" class="q-box"/>
+                <text x="70" y="304" font-family="Marcellus" font-size="26" fill="var(--fg)">See changing information?</text>
+                <line x1="540" y1="295" x2="720" y2="295" stroke="var(--accent)" stroke-width="1.6"/>
+                <polygon points="720,289 730,295 720,301" fill="var(--accent)"/>
+                <text x="608" y="284" font-family="Geist Mono" font-size="15" fill="var(--accent)" letter-spacing="3">YES</text>
+                <text x="746" y="304" font-family="Marcellus" font-size="30" fill="var(--accent)" font-style="italic">view</text>
+                <line x1="290" y1="334" x2="290" y2="374" stroke="var(--fg-dim)" stroke-width="1" stroke-dasharray="3 4"/>
+                <text x="300" y="358" font-family="Geist Mono" font-size="14" fill="var(--fg-dim)" letter-spacing="3">NO</text>
+              </g>
+
+              <!-- ROW 4 — others log in outside of AI -->
+              <g class="q-row" data-step="3">
+                <rect x="40" y="374" width="500" height="78" rx="4" fill="none" stroke="var(--fg-faint)" stroke-width="1.2" class="q-box"/>
+                <text x="70" y="422" font-family="Marcellus" font-size="26" fill="var(--fg)">Others log in outside of AI?</text>
+                <line x1="540" y1="413" x2="720" y2="413" stroke="var(--accent)" stroke-width="1.6"/>
+                <polygon points="720,407 730,413 720,419" fill="var(--accent)"/>
+                <text x="608" y="402" font-family="Geist Mono" font-size="15" fill="var(--accent)" letter-spacing="3">YES</text>
+                <text x="746" y="422" font-family="Marcellus" font-size="30" fill="var(--accent)" font-style="italic">app</text>
+              </g>
+
+              <!-- bottom annotation -->
+              <line x1="40" y1="488" x2="540" y2="488" stroke="var(--fg-trace)" stroke-width="1"/>
+              <text x="290" y="518" font-family="Geist Mono" font-size="16" fill="var(--fg-soft)" letter-spacing="4" text-anchor="middle">SMALLEST HOME THAT FITS WINS</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────── 21 · STEP-THROUGH RECAP ─────────────── -->
+    <section class="slide" data-chapter="recap" data-num="15" data-stepped="true">
+      <div class="slide-head">
+        <span class="plate-label">Plate 15<span class="accent-dash">—</span>Recap · The three homes</span>
+      </div>
+      <div class="slide-body">
+        <div style="max-width: 1080px; margin: 0 auto; width: 100%;">
+          <div style="text-align:center; margin-bottom: 64px;">
+            <div class="kicker" style="color: var(--fg-dim);">Smallest home that solves the job</div>
+            <h1 class="headline" style="font-size: clamp(34px, 4.2vw, 56px);">
+              Pick the <em>right one.</em>
+            </h1>
+          </div>
+
+          <!-- three homes, revealed step by step -->
+          <div class="recap-row" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 56px; max-width: 940px; margin: 0 auto;">
+
+            <!-- HOME 01 — workspace (sage) — primary -->
+            <div class="recap-item" data-step="0" style="--home-accent: #a8c08a; text-align:center; position: relative;">
+              <!-- primary star marker, positioned above the home number -->
+              <div class="primary-star" style="font-family: var(--serif); font-size: 24px; color: var(--home-accent); line-height: 1; margin-bottom: 10px;">★</div>
+              <div class="recap-num" style="font-family: var(--mono); font-size: 12px; letter-spacing: 0.24em; color: var(--home-accent); margin-bottom: 18px;">HOME 01</div>
+              <svg viewBox="0 0 120 110" style="width: 88px; height: 80px; margin-bottom: 22px;" xmlns="http://www.w3.org/2000/svg">
+                <polyline points="20,55 60,20 100,55" fill="none" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <line x1="20" y1="55" x2="20" y2="95" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <line x1="100" y1="55" x2="100" y2="95" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <line x1="20" y1="95" x2="100" y2="95" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <rect x="50" y="68" width="20" height="27" fill="none" stroke="var(--home-accent)" stroke-width="1"/>
+                <circle cx="65" cy="83" r="1.2" fill="var(--home-accent)"/>
+              </svg>
+              <div style="font-family: var(--serif); font-size: 26px; color: var(--home-accent); margin-bottom: 12px;">Workspace</div>
+              <div style="font-family: var(--sans); font-size: 15.5px; color: var(--fg-soft); line-height: 1.5; max-width: 220px; margin: 0 auto;">
+                Where AI helps <em style="font-style: italic; color: var(--home-accent);">you</em> do the work.
+              </div>
+              <div style="font-family: var(--mono); font-size: 11.5px; color: var(--fg-soft); letter-spacing: 0.2em; margin-top: 18px;">PROJECT · SKILL</div>
+            </div>
+
+            <!-- HOME 02 — view (chalk blue) -->
+            <div class="recap-item" data-step="1" style="--home-accent: #7eb6d4; text-align:center;">
+              <div style="font-size: 24px; line-height: 1; margin-bottom: 10px; visibility: hidden;">★</div>
+              <div class="recap-num" style="font-family: var(--mono); font-size: 12px; letter-spacing: 0.24em; color: var(--home-accent); margin-bottom: 18px;">HOME 02</div>
+              <svg viewBox="0 0 120 110" style="width: 88px; height: 80px; margin-bottom: 22px;" xmlns="http://www.w3.org/2000/svg">
+                <polyline points="20,55 60,20 100,55" fill="none" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <line x1="20" y1="55" x2="20" y2="95" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <line x1="100" y1="55" x2="100" y2="95" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <line x1="20" y1="95" x2="100" y2="95" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <rect x="36" y="62" width="48" height="28" fill="none" stroke="var(--home-accent)" stroke-width="1"/>
+                <line x1="42" y1="84" x2="48" y2="78" stroke="var(--home-accent)" stroke-width="1"/>
+                <line x1="48" y1="78" x2="56" y2="82" stroke="var(--home-accent)" stroke-width="1"/>
+                <line x1="56" y1="82" x2="64" y2="72" stroke="var(--home-accent)" stroke-width="1"/>
+                <line x1="64" y1="72" x2="78" y2="76" stroke="var(--home-accent)" stroke-width="1"/>
+              </svg>
+              <div style="font-family: var(--serif); font-size: 26px; color: var(--home-accent); margin-bottom: 12px;">View</div>
+              <div style="font-family: var(--sans); font-size: 15.5px; color: var(--fg-soft); line-height: 1.5; max-width: 220px; margin: 0 auto;">
+                Where AI <em style="font-style: italic; color: var(--home-accent);">shows</em> you the work.
+              </div>
+              <div style="font-family: var(--mono); font-size: 11.5px; color: var(--fg-soft); letter-spacing: 0.2em; margin-top: 18px;">ARTIFACT · SHARED HTML</div>
+            </div>
+
+            <!-- HOME 03 — app (dusty rose) -->
+            <div class="recap-item" data-step="2" style="--home-accent: #d48896; text-align:center;">
+              <div style="font-size: 24px; line-height: 1; margin-bottom: 10px; visibility: hidden;">★</div>
+              <div class="recap-num" style="font-family: var(--mono); font-size: 12px; letter-spacing: 0.24em; color: var(--home-accent); margin-bottom: 18px;">HOME 03</div>
+              <svg viewBox="0 0 120 110" style="width: 88px; height: 80px; margin-bottom: 22px;" xmlns="http://www.w3.org/2000/svg">
+                <polyline points="20,55 60,20 100,55" fill="none" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <line x1="20" y1="55" x2="20" y2="95" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <line x1="100" y1="55" x2="100" y2="95" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <line x1="20" y1="95" x2="100" y2="95" stroke="var(--home-accent)" stroke-width="1.4"/>
+                <circle cx="42" cy="78" r="4" fill="none" stroke="var(--home-accent)" stroke-width="1"/>
+                <circle cx="60" cy="78" r="4" fill="var(--home-accent)" stroke="var(--home-accent)" stroke-width="1"/>
+                <circle cx="78" cy="78" r="4" fill="none" stroke="var(--home-accent)" stroke-width="1"/>
+                <line x1="42" y1="88" x2="42" y2="94" stroke="var(--home-accent)" stroke-width="1"/>
+                <line x1="60" y1="88" x2="60" y2="94" stroke="var(--home-accent)" stroke-width="1"/>
+                <line x1="78" y1="88" x2="78" y2="94" stroke="var(--home-accent)" stroke-width="1"/>
+              </svg>
+              <div style="font-family: var(--serif); font-size: 26px; color: var(--home-accent); margin-bottom: 12px;">App</div>
+              <div style="font-family: var(--sans); font-size: 15.5px; color: var(--fg-soft); line-height: 1.5; max-width: 220px; margin: 0 auto;">
+                Where <em style="font-style: italic; color: var(--home-accent);">others</em> use the work.
+              </div>
+              <div style="font-family: var(--mono); font-size: 11.5px; color: var(--fg-soft); letter-spacing: 0.2em; margin-top: 18px;">HOSTED · LOGINS · DB</div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<style>
+  /* breathing star on slide 3 — workspace primary marker */
+  @keyframes breathe {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.94); }
+  }
+  .primary-star { animation: breathe 2.6s ease-in-out infinite; }
+
+  /* slide 14 — decision tree highlight mode */
+  .q-row {
+    opacity: 0.18;
+    transition: opacity 0.5s ease;
+  }
+  .q-row.active { opacity: 1; }
+  .q-row.active .q-box { stroke: var(--accent); stroke-width: 1.6; }
+
+  /* step-through recap on slide 21 */
+  .recap-item {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.55s ease, transform 0.55s ease, filter 0.55s ease;
+    filter: none;
+  }
+  .recap-item.revealed { opacity: 1; transform: translateY(0); }
+  .recap-item.dimmed { opacity: 0.32; filter: saturate(0.6); }
+  .recap-closing.show { opacity: 1 !important; }
+</style>
+
+<script>
+  (function () {
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const chapters = Array.from(document.querySelectorAll('.chapter'));
+    const counterCurrent = document.getElementById('counter-current');
+    const total = slides.length;
+    document.getElementById('counter-total').textContent = String(total).padStart(2, '0');
+
+    // map chapter slug -> CSS variable name
+    const accentVar = {
+      trap: '--c-trap',
+      homes: '--c-homes',
+      workspace: '--c-workspace',
+      view: '--c-view',
+      app: '--c-app',
+      test: '--c-test',
+      recap: '--c-recap',
+    };
+
+    // chapter ordering (for past/active/future state)
+    const chapterOrder = ['trap', 'homes', 'workspace', 'view', 'app', 'test', 'recap'];
+
+    let currentIndex = 0; // 0-based slide index
+    let subStep = 0; // sub-step within a stepped slide
+
+    function applyAccent(chapterSlug) {
+      const root = document.documentElement;
+      root.style.setProperty('--accent', `var(${accentVar[chapterSlug]})`);
+    }
+
+    function updateChapters(chapterSlug) {
+      const activeIdx = chapterOrder.indexOf(chapterSlug);
+      chapters.forEach((c) => {
+        const slug = c.getAttribute('data-chapter');
+        const idx = chapterOrder.indexOf(slug);
+        c.classList.remove('active', 'past');
+        if (idx === activeIdx) c.classList.add('active');
+        else if (idx < activeIdx) c.classList.add('past');
+      });
+    }
+
+    function getStepItems(slide) {
+      const mode = slide.getAttribute('data-step-mode') || 'recap';
+      return {
+        mode,
+        items: slide.querySelectorAll(mode === 'highlight' ? '.q-row' : '.recap-item'),
+      };
+    }
+
+    function applyStepReveal() {
+      const slide = slides[currentIndex];
+      if (!slide || slide.getAttribute('data-stepped') !== 'true') return;
+      const { mode, items } = getStepItems(slide);
+
+      if (mode === 'highlight') {
+        // single-active highlight, others fade
+        items.forEach((it) => {
+          const step = parseInt(it.getAttribute('data-step'), 10);
+          it.classList.toggle('active', step === subStep);
+        });
+        return;
+      }
+
+      // recap reveal mode (default)
+      const closing = slide.querySelector('.recap-closing');
+      items.forEach((it) => {
+        const step = parseInt(it.getAttribute('data-step'), 10);
+        it.classList.remove('revealed', 'dimmed');
+        if (step < subStep) it.classList.add('revealed', 'dimmed');
+        else if (step === subStep) it.classList.add('revealed');
+      });
+      if (closing) {
+        if (subStep >= items.length - 1) closing.classList.add('show');
+        else closing.classList.remove('show');
+      }
+    }
+
+    function show(index, atEnd) {
+      slides[currentIndex].classList.remove('active');
+      currentIndex = Math.max(0, Math.min(slides.length - 1, index));
+      const slide = slides[currentIndex];
+      slide.classList.add('active');
+
+      const chapter = slide.getAttribute('data-chapter');
+      applyAccent(chapter);
+      updateChapters(chapter);
+
+      const num = slide.getAttribute('data-num');
+      counterCurrent.textContent = String(num).padStart(2, '0');
+
+      // initialize sub-step if entering a stepped slide
+      if (slide.getAttribute('data-stepped') === 'true') {
+        const { items } = getStepItems(slide);
+        subStep = atEnd ? items.length - 1 : 0;
+        applyStepReveal();
+      } else {
+        subStep = 0;
+      }
+    }
+
+    function next() {
+      const slide = slides[currentIndex];
+      if (slide.getAttribute('data-stepped') === 'true') {
+        const { items } = getStepItems(slide);
+        if (subStep < items.length - 1) {
+          subStep++;
+          applyStepReveal();
+          return;
+        }
+        // at last sub-step — fall through to advance to next slide if one exists
+      }
+      if (currentIndex < slides.length - 1) show(currentIndex + 1);
+    }
+
+    function prev() {
+      const slide = slides[currentIndex];
+      if (slide.getAttribute('data-stepped') === 'true' && subStep > 0) {
+        subStep--;
+        applyStepReveal();
+        return;
+      }
+      if (currentIndex > 0) show(currentIndex - 1, true); // enter prev at end if it's stepped
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        e.preventDefault();
+        next();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prev();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        show(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        show(slides.length - 1);
+      }
+    });
+
+    // init
+    slides.forEach((s) => s.classList.remove('active'));
+    show(0);
+  })();
+</script>
+</body>
+</html>
